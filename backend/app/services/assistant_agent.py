@@ -2,39 +2,29 @@
 Answers visitor questions about website policies, data retention, candidate privacy,
 and screening rules from docs/ and data/ using ChromaDB retrieval and temporary Redis storage.
 """
-import json
 import logging
 import time
 from typing import Any
 
+from app.mcp_client import call_tool
 from app.ml import llm
-from app.repositories.redis_repo import get_redis
 from app.services.policy_service import query_policies
 
 logger = logging.getLogger(__name__)
 
 # Temporary session expiration: 24 hours in seconds
 REDIS_SESSION_TTL = 86400
-REDIS_KEY_PREFIX = "bot:session:"
 
 # In-memory temporary fallback if Redis connection is unavailable
 _LOCAL_SESSION_STORE: dict[str, dict[str, Any]] = {}
 
 
-def _get_redis_key(session_id: str) -> str:
-    return f"{REDIS_KEY_PREFIX}{session_id}:messages"
-
-
 def get_session_history(session_id: str) -> list[dict]:
-    """Retrieves temporary chat history from Redis database."""
-    key = _get_redis_key(session_id)
+    """Retrieves temporary chat history through the MCP server."""
     try:
-        r = get_redis()
-        raw = r.get(key)
-        if raw:
-            return json.loads(raw)
+        return call_tool("assistant_chat_history_get", {"session_id": session_id})
     except Exception as exc:
-        logger.debug("Redis read unavailable (%s), checking local memory fallback.", exc)
+        logger.debug("MCP/Redis read unavailable (%s), checking local memory fallback.", exc)
 
     # Local fallback
     record = _LOCAL_SESSION_STORE.get(session_id)
@@ -44,18 +34,14 @@ def get_session_history(session_id: str) -> list[dict]:
 
 
 def save_session_history(session_id: str, messages: list[dict]) -> None:
-    """Saves temporary conversation history into Redis with TTL expiration."""
-    key = _get_redis_key(session_id)
-    # Keep only the last 20 messages to keep sessions fast and focused
+    """Saves temporary conversation history through the MCP server."""
     trimmed = messages[-20:]
-    payload = json.dumps(trimmed)
 
     try:
-        r = get_redis()
-        r.setex(key, REDIS_SESSION_TTL, payload)
+        call_tool("assistant_chat_history_save", {"session_id": session_id, "messages": trimmed})
         return
     except Exception as exc:
-        logger.debug("Redis write unavailable (%s), storing in local memory fallback.", exc)
+        logger.debug("MCP/Redis write unavailable (%s), storing in local memory fallback.", exc)
 
     # Local fallback with TTL
     _LOCAL_SESSION_STORE[session_id] = {
@@ -65,13 +51,11 @@ def save_session_history(session_id: str, messages: list[dict]) -> None:
 
 
 def clear_session_history(session_id: str) -> bool:
-    """Purges the temporary conversation history from Redis."""
-    key = _get_redis_key(session_id)
+    """Purges temporary conversation history through the MCP server."""
     try:
-        r = get_redis()
-        r.delete(key)
+        call_tool("assistant_chat_history_clear", {"session_id": session_id})
     except Exception as exc:
-        logger.debug("Redis delete unavailable (%s).", exc)
+        logger.debug("MCP/Redis delete unavailable (%s).", exc)
 
     _LOCAL_SESSION_STORE.pop(session_id, None)
     return True

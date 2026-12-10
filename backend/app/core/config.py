@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     neo4j_user: str = "neo4j"
     neo4j_password: str = ""
     redis_url: str = "redis://redis:6379/0"
+    mcp_server_url: str = "http://localhost:8765/mcp"
 
     yolo_weights_path: str = ""
     retention_days: int = 30

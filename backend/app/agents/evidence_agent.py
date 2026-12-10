@@ -25,12 +25,16 @@ def retrieve_evidence(state: dict, deps: Deps) -> dict:
     """Step 2: per-requirement top chunks from this application's resume only."""
     rubric = state["rubric"]
     reqs = [m["skill"] for m in rubric["must_have"]] + list(rubric["nice_to_have"]) + list(rubric["other_requirements"])
-    ev: dict[str, list[dict]] = {}
-    for r in reqs:
-        ev[r] = deps.retrieve(r, 3)
-    # Always include experience/education chunks for the years / education checks
-    ev["__experience__"] = deps.retrieve("work experience employment history", 5)
-    ev["__education__"] = deps.retrieve("education degree university", 3)
+    queries = {r: 3 for r in reqs}
+    queries["work experience employment history"] = 5
+    queries["education degree university"] = 3
+    if deps.retrieve_many:
+        ev = deps.retrieve_many(queries)
+    else:
+        ev = {query: deps.retrieve(query, limit) for query, limit in queries.items()}
+    # Keep internal evidence keys stable for experience and education checks.
+    ev["__experience__"] = ev.pop("work experience employment history", [])
+    ev["__education__"] = ev.pop("education degree university", [])
     state["evidence"] = ev
     n = sum(1 for k, v in ev.items() if v and not k.startswith("__"))
     trace(state, 2, "Retrieve evidence", f"Retrieved resume passages for {n} of {len(reqs)} requirements.",

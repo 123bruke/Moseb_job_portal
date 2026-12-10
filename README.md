@@ -31,9 +31,13 @@ React + TypeScript frontend
           ├── ChromaDB vector search
           ├── Neo4j graph data
           └── Optional AI inference
+                    │
+                    └── Internal MCP server for agent data tools
 ```
 
 The repository also includes Docker Compose configuration for running the application and its supporting services locally.
+
+The web application continues to use the FastAPI API. Ranking agents and assistant chat-history operations use the internal MCP server at `http://mcp:8765/mcp` in Docker Compose. It exposes bounded tools for parsed-resume reads and resume evidence search (PostgreSQL and ChromaDB), related-skill lookup (Neo4j), and temporary assistant history (Redis); it does not expose arbitrary SQL or database commands. The MCP service is not published through the production gateway. For local MCP clients, the development Compose file publishes port `8765` on the host.
 
 ## Technology
 
@@ -43,6 +47,7 @@ The repository also includes Docker Compose configuration for running the applic
 | Backend | Python, FastAPI |
 | Authentication and relational data | Supabase, PostgreSQL |
 | Search and background jobs | ChromaDB, Neo4j, Redis, RQ |
+| Agent tool integration | MCP over Streamable HTTP |
 | Infrastructure | Docker Compose, Nginx |
 | Resume processing | PyMuPDF and OCR fallback; optional YOLO layout model |
 
