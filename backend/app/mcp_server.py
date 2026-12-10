@@ -78,6 +78,8 @@ def _chat_key(session_id: str) -> str:
 def assistant_chat_history_get(session_id: str) -> str:
     """Read the temporary assistant conversation history from Redis."""
     raw = redis_repo.get_redis().get(_chat_key(session_id))
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
     return raw or "[]"
 
 

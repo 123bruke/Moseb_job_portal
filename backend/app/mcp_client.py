@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx
 from mcp import ClientSession, types
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 from mcp.shared.exceptions import McpError
 
 from app.core.config import get_settings
@@ -32,7 +32,7 @@ def _nested_tool_error(error: BaseException) -> MCPToolError | None:
 async def _call_tools(calls: list[tuple[str, dict[str, Any]]]) -> list[Any]:
     try:
         async with (
-            streamablehttp_client(get_settings().mcp_server_url) as (read_stream, write_stream, _),
+            streamable_http_client(get_settings().mcp_server_url) as (read_stream, write_stream, _),
             ClientSession(read_stream, write_stream) as session,
         ):
             await session.initialize()

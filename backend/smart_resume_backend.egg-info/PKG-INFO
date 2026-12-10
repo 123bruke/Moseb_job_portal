@@ -16,6 +16,7 @@ Requires-Dist: chromadb-client>=0.5.23
 Requires-Dist: neo4j>=5.24
 Requires-Dist: redis>=5.0
 Requires-Dist: rq>=1.16
+Requires-Dist: mcp<2,>=1.12.4
 Requires-Dist: langgraph>=0.2
 Requires-Dist: langchain-core>=0.3
 Requires-Dist: pymupdf>=1.24

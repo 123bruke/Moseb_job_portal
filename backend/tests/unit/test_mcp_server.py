@@ -109,6 +109,7 @@ def test_assistant_history_tools_use_redis_ttl_and_bound_history(monkeypatch):
     assert json.loads(mcp_server.assistant_chat_history_get("session-1")) == []
     assert json.loads(mcp_server.assistant_chat_history_save("session-1", messages)) is True
     assert redis.set_call == ("bot:session:session-1:messages", 86400, messages[-20:])
+    redis.value = json.dumps(messages[-20:]).encode("utf-8")
     assert json.loads(mcp_server.assistant_chat_history_get("session-1")) == messages[-20:]
     assert json.loads(mcp_server.assistant_chat_history_clear("session-1")) is True
     assert redis.deleted == "bot:session:session-1:messages"
