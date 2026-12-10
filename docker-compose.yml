@@ -6,7 +6,11 @@ x-backend: &backend
     dockerfile: backend/Dockerfile
   image: ghcr.io/OWNER/smart-resume-v2/backend:${TAG:-latest}
   env_file: .env
-  depends_on: [redis, chromadb, neo4j, mcp]
+  depends_on:
+    redis: { condition: service_started }
+    chromadb: { condition: service_started }
+    neo4j: { condition: service_started }
+    mcp: { condition: service_healthy }
   networks: [private]
   restart: unless-stopped
   environment:
@@ -60,6 +64,11 @@ services:
     depends_on: [redis, chromadb, neo4j]
     networks: [private]
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost',8765),2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   redis:
     image: redis:7-alpine

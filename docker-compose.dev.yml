@@ -17,4 +17,4 @@ services:
   redis: { ports: ["6379:6379"] }
   chromadb: { ports: ["8001:8000"] }
   neo4j: { ports: ["7474:7474", "7687:7687"] }
-  mcp: { ports: ["8765:8765"] }
+  mcp: { ports: ["127.0.0.1:8765:8765"] }

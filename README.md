@@ -37,7 +37,7 @@ React + TypeScript frontend
 
 The repository also includes Docker Compose configuration for running the application and its supporting services locally.
 
-The web application continues to use the FastAPI API. Ranking agents and assistant chat-history operations use the internal MCP server at `http://mcp:8765/mcp` in Docker Compose. It exposes bounded tools for parsed-resume reads and resume evidence search (PostgreSQL and ChromaDB), related-skill lookup (Neo4j), and temporary assistant history (Redis); it does not expose arbitrary SQL or database commands. The MCP service is not published through the production gateway. For local MCP clients, the development Compose file publishes port `8765` on the host.
+The web application continues to use the FastAPI API. Ranking agents and assistant chat-history operations use the internal MCP server at `http://mcp:8765/mcp` in Docker Compose. It exposes bounded tools for parsed-resume reads and resume evidence search (PostgreSQL and ChromaDB), related-skill lookup (Neo4j), and temporary assistant history (Redis); it does not expose arbitrary SQL or database commands. The MCP service is not published through the production gateway. For local MCP clients, the development Compose file publishes port `8765` on loopback only. Keep it private in production; an external MCP deployment needs an authenticated gateway and tenant-aware authorization.
 
 ## Technology
 
