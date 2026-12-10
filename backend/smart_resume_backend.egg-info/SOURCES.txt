@@ -1,6 +1,8 @@
 pyproject.toml
 app/__init__.py
 app/main.py
+app/mcp_client.py
+app/mcp_server.py
 app/agents/__init__.py
 app/agents/chat_agent.py
 app/agents/common.py

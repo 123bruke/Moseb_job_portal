@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from app.services import assistant_agent, policy_service
 
@@ -27,8 +28,13 @@ def test_query_policies_bias_guard():
     assert "bias" in top["text"].lower() or "anonym" in top["text"].lower() or "privacy" in top["text"].lower()
 
 
-def test_redis_temporary_session_lifecycle():
+def test_redis_temporary_session_lifecycle(monkeypatch):
     session_id = "test_sess_12345"
+
+    def unavailable(*args, **kwargs):
+        raise httpx.ConnectError("MCP server is not running")
+
+    monkeypatch.setattr(assistant_agent, "call_tool", unavailable)
     
     # 1. Initially empty
     assistant_agent.clear_session_history(session_id)

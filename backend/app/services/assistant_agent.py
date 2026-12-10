@@ -6,7 +6,10 @@ import logging
 import time
 from typing import Any
 
-from app.mcp_client import call_tool
+import httpx
+from mcp.shared.exceptions import McpError
+
+from app.mcp_client import MCPToolError, call_tool
 from app.ml import llm
 from app.services.policy_service import query_policies
 
@@ -23,7 +26,7 @@ def get_session_history(session_id: str) -> list[dict]:
     """Retrieves temporary chat history through the MCP server."""
     try:
         return call_tool("assistant_chat_history_get", {"session_id": session_id})
-    except Exception as exc:
+    except (MCPToolError, McpError, httpx.HTTPError, TimeoutError) as exc:
         logger.debug("MCP/Redis read unavailable (%s), checking local memory fallback.", exc)
 
     # Local fallback
@@ -40,7 +43,7 @@ def save_session_history(session_id: str, messages: list[dict]) -> None:
     try:
         call_tool("assistant_chat_history_save", {"session_id": session_id, "messages": trimmed})
         return
-    except Exception as exc:
+    except (MCPToolError, McpError, httpx.HTTPError, TimeoutError) as exc:
         logger.debug("MCP/Redis write unavailable (%s), storing in local memory fallback.", exc)
 
     # Local fallback with TTL
@@ -54,7 +57,7 @@ def clear_session_history(session_id: str) -> bool:
     """Purges temporary conversation history through the MCP server."""
     try:
         call_tool("assistant_chat_history_clear", {"session_id": session_id})
-    except Exception as exc:
+    except (MCPToolError, McpError, httpx.HTTPError, TimeoutError) as exc:
         logger.debug("MCP/Redis delete unavailable (%s).", exc)
 
     _LOCAL_SESSION_STORE.pop(session_id, None)
