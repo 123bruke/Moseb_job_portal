@@ -6,9 +6,11 @@ x-backend: &backend
     dockerfile: backend/Dockerfile
   image: ghcr.io/OWNER/smart-resume-v2/backend:${TAG:-latest}
   env_file: .env
-  depends_on: [redis, chromadb, neo4j]
+  depends_on: [redis, chromadb, neo4j, mcp]
   networks: [private]
   restart: unless-stopped
+  environment:
+    MCP_SERVER_URL: http://mcp:8765/mcp
 
 services:
   nginx:
@@ -47,6 +49,17 @@ services:
   scheduler:
     <<: *backend
     command: python -m app.workers.scheduler
+
+  mcp:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: ghcr.io/OWNER/smart-resume-v2/backend:${TAG:-latest}
+    env_file: .env
+    command: python -m app.mcp_server
+    depends_on: [redis, chromadb, neo4j]
+    networks: [private]
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine

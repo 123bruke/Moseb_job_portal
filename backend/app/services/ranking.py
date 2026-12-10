@@ -5,8 +5,9 @@ from datetime import datetime, timezone
 from app.agents.common import Deps
 from app.agents.compare_agent import pairwise_refine
 from app.agents.graph import run_candidate
+from app.mcp_client import call_tool
 from app.ml import llm
-from app.repositories import chroma_repo, neo4j_repo, pg, storage_repo
+from app.repositories import neo4j_repo, pg, storage_repo
 from app.services import bias, report, scoring
 from app.services.skills_repo import alias_index
 
@@ -14,15 +15,22 @@ log = logging.getLogger(__name__)
 
 
 def _deps(application_id: str, idx: dict[str, str]) -> Deps:
+    def retrieve_many(queries: dict[str, int]) -> dict[str, list[dict]]:
+        return call_tool("search_resume_evidence_batch", {
+            "application_id": application_id,
+            "queries": queries,
+        })
+
     return Deps(
-        retrieve=lambda q, n: chroma_repo.query(chroma_repo.RESUMES, q, {"application_id": application_id}, n),
-        related=lambda a, b: neo4j_repo.related_weights(a, b),
+        retrieve=lambda q, n: retrieve_many({q: n})[q],
+        related=lambda a, b: call_tool("related_skill_weights", {"skills_a": a, "skills_b": b}),
+        retrieve_many=retrieve_many,
         llm_json=llm.generate_json if llm.enabled() else None,
         alias_index=idx)
 
 
 def score_application(app: dict, rubric: dict, idx: dict[str, str]) -> dict:
-    parsed = pg.one("select * from parsed_resumes where application_id=%s", (app["id"],))
+    parsed = call_tool("get_parsed_resume", {"application_id": str(app["id"])})
     if not parsed:
         raise ValueError("resume not parsed")
     state = {"rubric": rubric, "resume": bias.sanitize_resume(parsed["structured_json"]),
