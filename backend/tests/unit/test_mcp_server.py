@@ -3,6 +3,8 @@ import json
 import pytest
 
 from app import mcp_server
+from app.core.config import get_settings
+from app.mcp_client import MCPToolError, call_tool
 from app.services import ranking
 
 
@@ -135,3 +137,10 @@ def test_ranking_dependencies_call_mcp_tools(monkeypatch):
     assert evidence == {"Python": [{"id": "Python"}]}
     assert related == {"Python": 0.75}
     assert [name for name, _ in calls] == ["search_resume_evidence_batch", "related_skill_weights"]
+
+
+def test_mcp_client_normalizes_connection_failures(monkeypatch):
+    monkeypatch.setattr(get_settings(), "mcp_server_url", "http://127.0.0.1:1/mcp")
+
+    with pytest.raises(MCPToolError, match="MCP server request failed"):
+        call_tool("related_skill_weights", {"skills_a": [], "skills_b": []})
