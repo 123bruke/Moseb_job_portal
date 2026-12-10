@@ -12,6 +12,7 @@ _MAX_RESULTS = 10
 _MAX_SKILLS = 100
 _CHAT_TTL_SECONDS = 86400
 _CHAT_KEY_PREFIX = "bot:session:"
+_MAX_CHAT_BYTES = 100_000
 
 
 def _json(value: Any) -> str:
@@ -83,10 +84,13 @@ def assistant_chat_history_get(session_id: str) -> str:
 @mcp.tool()
 def assistant_chat_history_save(session_id: str, messages: list[dict[str, Any]]) -> str:
     """Save the latest 20 assistant messages in Redis with a 24-hour TTL."""
+    payload = _json(messages[-20:])
+    if len(payload) > _MAX_CHAT_BYTES:
+        raise ValueError(f"serialized assistant history cannot exceed {_MAX_CHAT_BYTES} characters")
     redis_repo.get_redis().setex(
         _chat_key(session_id),
         _CHAT_TTL_SECONDS,
-        _json(messages[-20:]),
+        payload,
     )
     return "true"
 

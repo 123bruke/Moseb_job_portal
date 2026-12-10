@@ -3,6 +3,7 @@ import json
 import pytest
 
 from app import mcp_server
+from app.services import ranking
 
 
 def test_parsed_resume_tool_selects_only_required_fields(monkeypatch):
@@ -114,3 +115,23 @@ def test_assistant_history_tools_use_redis_ttl_and_bound_history(monkeypatch):
 def test_assistant_history_tool_rejects_control_characters():
     with pytest.raises(ValueError):
         mcp_server.assistant_chat_history_get("session\nid")
+
+
+def test_ranking_dependencies_call_mcp_tools(monkeypatch):
+    calls = []
+
+    def fake_call_tool(name, arguments):
+        calls.append((name, arguments))
+        if name == "search_resume_evidence_batch":
+            return {query: [{"id": query}] for query in arguments["queries"]}
+        return {"Python": 0.75}
+
+    monkeypatch.setattr(ranking, "call_tool", fake_call_tool)
+    deps = ranking._deps("app-1", {})
+
+    evidence = deps.retrieve_many({"Python": 3})
+    related = deps.related(["Python"], ["FastAPI"])
+
+    assert evidence == {"Python": [{"id": "Python"}]}
+    assert related == {"Python": 0.75}
+    assert [name for name, _ in calls] == ["search_resume_evidence_batch", "related_skill_weights"]

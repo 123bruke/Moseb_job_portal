@@ -21,6 +21,14 @@ def _is_transport_failure(error: BaseException) -> bool:
     return isinstance(error, (httpx.HTTPError, McpError, TimeoutError))
 
 
+def _nested_tool_error(error: BaseException) -> MCPToolError | None:
+    if isinstance(error, MCPToolError):
+        return error
+    if isinstance(error, BaseExceptionGroup):
+        return next((found for item in error.exceptions if (found := _nested_tool_error(item))), None)
+    return None
+
+
 async def _call_tools(calls: list[tuple[str, dict[str, Any]]]) -> list[Any]:
     try:
         async with (
@@ -36,6 +44,9 @@ async def _call_tools(calls: list[tuple[str, dict[str, Any]]]) -> list[Any]:
                 results.append(_decode_result(result))
             return results
     except ExceptionGroup as exc:
+        tool_error = _nested_tool_error(exc)
+        if tool_error:
+            raise tool_error
         if _is_transport_failure(exc):
             raise MCPToolError("MCP server request failed") from exc
         raise
